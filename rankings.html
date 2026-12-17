@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<title>Ghosty's Superb String Storage</title>
+	<link rel="stylesheet" type="text/css" href="sauce.css">
+    <link rel="icon" type="image/png" href="ghost-favi.png">
+	<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,100..900;1,100..900&family=Lilita+One&family=Ojuju:wght@200..800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Average+Sans&family=Freckle+Face&family=Jolly+Lodger&family=Shadows+Into+Light+Two&display=swap" rel="stylesheet">
+</head>
+<body style = "background-color: #e9ebeb">
+
+<div id="mainbox">
+	<h1 id = "title"> Rankings </h1>
+
+	<!-- <p id = "status"> See how you stack up against your friends. Nay, the world! </p> -->
+
+	<!-- <div class="yourcard mini" id="usercard">
+		<img src="defaultpfp.jpg" id="pfp" width="140" height="140" style="opacity: 0;" class="friendpfp"></img>
+		<p class = "cardtext" id="yourcardtext"> 
+			this text should not appear.
+		</p>
+	</div> -->
+
+	<div class="friendsbox rankcontainer">
+		<div class="ranklist">
+			<p>Friend Rankings:</p>
+			<hr>
+			<div class="rankcardlist" id="friendranking">
+				<p>
+				Loading...
+				</p>
+			</div>
+		</div>
+
+		<div class="ranklist">
+			<p>Global Rankings:</p>
+			<hr>
+			<div class="rankcardlist" id="globalranking">
+				<p>
+				Loading...
+				</p>
+			</div>
+		</div>
+	</div>
+
+	<div id="button-wrapperC">
+		<button type="button" id="colortoggle" onclick="loadRankingsBrancher(0)"> Rank By Total Strings Added </button>
+		<a href="./friends.html"><button> Friends </button></a>
+		<button type="button" id="colortoggle" onclick="loadRankingsBrancher(1)"> Rank By Times Logged On </button>
+    </div>
+
+	<div id="button-wrapperB">
+        <p><span>v2.0.0</span></p>
+
+		<a href="./dashboard.html"><button> Dashboard </button></a>
+		<a href="./profile.html"><button> Profile </button></a>
+		<button type="button" id="logoutButton" onclick="logout()"> Log Out </button>
+    </div>
+
+</div>
+
+<script src="scriptRankings.js"></script>
+
+</body>
+</html>

@@ -19,6 +19,11 @@ function initializeProfile() {
     const statslList = document.getElementById("statslist");
     const achiList = document.getElementById("achlist");
 
+    const faveString = localStorage.getItem("faveString");
+    if (!faveString) {
+        localStorage.setItem("faveString", "None...");
+    }
+
     if (!username) {
         window.location.href = "index.html";
         return;
@@ -43,7 +48,8 @@ function initializeProfile() {
     statslList.innerHTML += "Total Strings Added: " + adds + "<br>";
     statslList.innerHTML += "Total Strings Deleted: " + dels + "<br>";
     statslList.innerHTML += "Total Logins: " + loggsons + "<br>";
-    statslList.innerHTML += "String Capacity: " + capacity;
+    statslList.innerHTML += "String Capacity: " + capacity + "<br>";
+    statslList.innerHTML += "Favorite String: " + "<i>" +localStorage.getItem("faveString") + "</i>";
 
     achiList.innerHTML = "";
     buildTheList();
@@ -151,7 +157,7 @@ async function deleteUser() {
                     </div>
                     <br>
                 </div>`;
-            localStorage.removeItem("currentUser");
+            localStorage.clear();
         } 
         
         else {
@@ -275,6 +281,12 @@ async function appraiseStrings() {
     const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
     await delay(1000);
 
+    const numStrings = localStorage.getItem("numStrings");
+    if (numStrings == 0) {
+        status.innerHTML = "Wait a minute, you have no strings to your name! What am I to evaluate?";
+        return;
+    }
+
     try {
         const username = localStorage.getItem("currentUser");
 
@@ -379,10 +391,7 @@ function buildTheList() {
 }
 
 async function logout() {
-    localStorage.removeItem("currentUser");
-    localStorage.removeItem("userStrings");
-    localStorage.removeItem("numStrings");
-    localStorage.removeItem("userPFP");
+    localStorage.clear();
     window.location.href = "index.html";
 }
 

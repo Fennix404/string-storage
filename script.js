@@ -34,6 +34,7 @@ async function trySignup() {
             localStorage.setItem("stringCapacity", 16);
             localStorage.setItem("title", data.user.title);
             localStorage.setItem("achievements", JSON.stringify(data.user.achievements));
+            localStorage.setItem("faveString", "None...");
             
             localStorage.setItem("userPFP", "");
             
@@ -95,7 +96,8 @@ async function tryLogin() {
             localStorage.setItem("stringCapacity", data.user.stringCapacity ?? 16);
             localStorage.setItem("title", data.user.title);
             localStorage.setItem("achievements", JSON.stringify(data.user.achievements));
-
+            localStorage.setItem("faveString", data.user.favoriteString ?? "None...");
+            localStorage.setItem("cardColor", data.user.cardColor ?? "#c4ffff");
             localStorage.setItem("userPFP", data.user.pfpUrl || "");
 
             

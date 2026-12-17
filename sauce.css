@@ -117,6 +117,119 @@ button {
     background-color: #f5f5f5;
 }
 
+.friendsbox {
+    background-color: #e9ebeb;
+    padding: 5px;
+    margin-left: 3%;
+    margin-right: 3%;
+    margin-top: 0.5%;
+    margin-bottom: 0.5%;
+}
+
+.friendcardlist {
+  max-height: 400px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.rankcardlist {
+  max-height: 595px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+
+.friendcard {
+    background-color: #f5f5f5;
+    padding: 7px;
+    margin-left: 10%;
+    margin-right: 10%;
+    margin-top: 0.5%;
+    margin-bottom: 0.5%;
+}
+
+.yourcard {
+    background-color: #c4ffff;
+    outline: 1px solid black;
+    padding: 7px;
+    margin-left: 13%;
+    margin-right: 13%;
+    margin-top: 1.5%;
+    margin-bottom: 1.5%;
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.yourcard > * {
+  margin: 0 !important;
+  width: auto !important;
+}
+
+.mini {
+    max-width: 50%;
+    margin: 0 auto;
+}
+
+.cardtext {
+    flex-direction: column;
+    text-align: left;
+    padding-left: 15px;
+}
+
+.cardtext2 {
+    color: black;
+    font-family: Average Sans;
+    font-size: 1.3rem;
+    text-align: center;
+    flex-direction: column;
+    text-align: left;
+    padding-left: 15px;
+}
+
+#cardheader {
+    font-size: 1.5rem;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.cardhr {
+  margin-left: 0;
+  margin-right: auto;
+  width: 100%;
+  max-width: 70%;
+}
+
+.friendpfp {
+  object-fit: cover;
+  flex-shrink: 0;
+  padding-left: 10px;
+  width: 140px !important;
+  height: 140px !important;
+  min-width: 140px;
+  min-height: 140px;
+  flex-shrink: 0;
+  object-fit: fill;
+}
+
+.rankcontainer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  background-color: #f5f5f5;
+}
+
+.ranklist {
+  flex: 1;
+  background-color: #e9ebeb;
+}
+
+.rank-number {
+    margin-bottom: -8px;
+    text-decoration: underline;
+    margin-top: 0px;
+}
+
 #leftbox, #rightbox {
     flex: 1;
     background-color: #e9ebeb;

@@ -2,6 +2,7 @@
 const API_URL = "https://s084y4k0bj.execute-api.us-east-1.amazonaws.com/manage";
 var deleting = false;
 var deletingALL = false;
+var settingFav = false;
 var del1;
 var del2;
 var del3;
@@ -74,6 +75,10 @@ async function addString() {
 
         if (!newString || newString.trim().length === 0) {
             statusMsg.innerHTML = "Fah! I won't deal with empty strings! Away with you!";
+            return;
+        }
+        else if (newString.length > 50) {
+            statusMsg.innerHTML = "A greedy one aren't you? We don't have the space to store strings longer than 50 characters!";
             return;
         }
 
@@ -303,19 +308,72 @@ async function sortStrings(action2) {
     }
 }
 
+async function setFavorite(index) {
+    clearTimers();
+    const statusMsg = document.getElementById("status");
+
+    try {
+        const username = localStorage.getItem("currentUser");
+        const userStrings = JSON.parse(localStorage.getItem("userStrings"));
+        const stringToLove = userStrings[index];
+        const currentFave = localStorage.getItem("faveString");
+
+        if (currentFave === stringToLove) {
+            statusMsg.innerHTML = "I know you love " + stringToLove + ", but it's already set as your favorite!";
+            return;
+        }
+
+        statusMsg.innerHTML = "Favoriting " + stringToLove + "..."
+
+        const response = await fetch(API_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ username, stringToLove, action: "FAVORITESTRING" })
+        });
+
+        const data = await response.json();
+
+        if (response.status === 200) {
+            localStorage.setItem("faveString", stringToLove);
+            statusMsg.innerHTML = "Now " + stringToLove + " is a string worth loving! It'll be displayed on your profile!";
+            updateDashboard();
+        } 
+        
+        else {
+            statusMsg.innerHTML = "Your love for that string didn't go through...";
+        }
+
+    } catch (error) {
+        console.error("Network Error:", error);
+        statusMsg.innerHTML = "Your love for that string didn't go through...";
+    }
+}
+
 function toggleDeleteMode() {
 
     const currentUser = localStorage.getItem("currentUser");
     const numStrings = localStorage.getItem("numStrings");
     const theButton = document.getElementById("masterDelete");
-
+    const otherButton = document.getElementById("setFavorite");
     const stringsList = document.getElementById("strings");
+    const statusMsg = document.getElementById("status");
 
     if (!currentUser) {
         return
     }
+    if (numStrings == 0) {
+        statusMsg.innerHTML = "There's nothing to delete!";
+        return;
+    }
 
     stringsList.innerHTML = "";
+
+    if (settingFav){
+        settingFav = false;
+        otherButton.innerHTML = "Set Favorite"
+    }
 
     if (!deleting){
         deleting = true;
@@ -330,6 +388,51 @@ function toggleDeleteMode() {
     }
     else {
         theButton.innerHTML = "Delete Strings"
+        buildTheList();
+    }
+
+    if (numStrings == 0) {
+        stringsList.innerHTML = "No Strings!";
+    }
+}
+
+function toggleFaveMode() {
+
+    const currentUser = localStorage.getItem("currentUser");
+    const numStrings = localStorage.getItem("numStrings");
+    const theButton = document.getElementById("setFavorite");
+    const otherButton = document.getElementById("masterDelete");
+    const stringsList = document.getElementById("strings");
+    const statusMsg = document.getElementById("status");
+
+    if (!currentUser) {
+        return
+    }
+    if (numStrings == 0) {
+        statusMsg.innerHTML = "There's nothing to favorite... so lonely...";
+        return;
+    }
+
+    stringsList.innerHTML = "";
+
+    if (deleting){
+        deleting = false;
+        otherButton.innerHTML = "Delete Strings"
+    }
+
+    if (!settingFav){
+        settingFav = true;
+    }
+    else {
+        settingFav = false;
+    }
+
+    if (settingFav) {
+        theButton.innerHTML = "Stop Favoriting!"
+        buildTheList();
+    }
+    else {
+        theButton.innerHTML = "Set Favorite"
         buildTheList();
     }
 
@@ -375,6 +478,11 @@ function buildTheList() {
             stringsList.innerHTML += `${userStrings[i]} <button onclick="deleteString(${i})">Delete</button><br>`;
         }
     }
+    else if (settingFav) {
+        for (let i = 0; i < numStrings; i++) {
+            stringsList.innerHTML += `${userStrings[i]} <button onclick="setFavorite(${i})">Favorite</button><br>`;
+        }
+    }
     else {
         for (let i = 0; i < numStrings; i++) {
             stringsList.innerHTML += `${userStrings[i]}<br>`;
@@ -387,10 +495,7 @@ function buildTheList() {
 }
 
 async function logout() {
-    localStorage.removeItem("currentUser");
-    localStorage.removeItem("userStrings");
-    localStorage.removeItem("numStrings");
-    localStorage.removeItem("userPFP");
+    localStorage.clear();
     window.location.href = "index.html";
 }
 

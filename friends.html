@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<title>Ghosty's Superb String Storage</title>
+	<link rel="stylesheet" type="text/css" href="sauce.css">
+    <link rel="icon" type="image/png" href="ghost-favi.png">
+	<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,100..900;1,100..900&family=Lilita+One&family=Ojuju:wght@200..800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Average+Sans&family=Freckle+Face&family=Jolly+Lodger&family=Shadows+Into+Light+Two&display=swap" rel="stylesheet">
+</head>
+<body style = "background-color: #e9ebeb">
+
+<div id="mainbox">
+	<h1 id = "title"> Friends </h1>
+	
+	<div class="yourcard" id="usercard">
+		<img src="defaultpfp.jpg" id="pfp" width="140" height="140" style="opacity: 0;" class="friendpfp"></img>
+		<p class = "cardtext" id="yourcardtext"> 
+			this text should not appear.
+		</p>
+	</div>
+
+	<div class="friendsbox">
+		<p>Friend Cards:</p>
+		<hr>
+		<div class="friendcardlist" id="friendcardlist">
+			<p>
+			Loading...
+			</p>
+		</div>
+	</div>
+
+	<div class="friendsbox">
+		<p>Incoming Friend Requests:</p>
+		<hr>
+		<div class="friendcardlist" id="incomingRequestsList">
+			<p>
+			Wait a sec...
+			</p>
+		</div>
+	</div>
+
+	<form id = "newStringForm">
+		<p>
+			Input a username here! <input type = "text" id = "targUser">
+			<button type="button" id="sendRequestButton" onclick="sendFriendRequest()"> Send Friend Request </button>
+			<button type="button" id = "deleteFriendButton" onclick="deleteFriend()"> Delete Friend </button>
+		</p>
+		<p><a id="status">Welcome to your Friend Page!</a></p>
+	</form>
+
+	<div id="button-wrapperC">
+		<button type="button" id="colortoggle" onclick="toggleCardColor()"> Toggle Card Color </button>
+		<button type="button" id="confirmcolor" onclick="setCardColor()"> Set Card Color </button>
+		<button type="button" id="togglelists" onclick="toggleHideLists()"> Hide Friend Cards </button>
+		<a href="./rankings.html"><button> Rankings </button></a>
+    </div>
+
+
+	<div id="button-wrapperB">
+        <p><span>v2.0.0</span></p>
+
+		<a href="./dashboard.html"><button> Dashboard </button></a>
+		<a href="./profile.html"><button> Profile </button></a>
+		<button type="button" id="logoutButton" onclick="logout()"> Log Out </button>
+    </div>
+
+</div>
+
+<script src="scriptFriends.js"></script>
+
+</body>
+</html>
