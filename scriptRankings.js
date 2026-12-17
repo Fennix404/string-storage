@@ -129,9 +129,19 @@ function populateFrontend(stuff, type, pageText) {
 
     else if (type == 1){ //ranked by loggs on
         for (let i = 0; i < stuff.length; i++) {
+
+            //do this to make the number better
+            const score = stuff[i][statKey] ?? 0;
+            const prevScore = i > 0 ? (stuff[i - 1][statKey] ?? 0) : null;
+
+            // advance rank when current player doesnt tie with person above
+            if (i > 0 && score < prevScore) {
+                currentRank = i + 1;
+            }
+
             text += 
             `<div class="ranking-list">
-            <p class="rank-number">#${i + 1}</p>
+            <p class="rank-number">#${currentRank}</p>
             <div class="yourcard" style="background-color: ${stuff[i].cardColor || '#c4ffff'};">
                 <img src="${stuff[i].pfpUrl || defaultPfp}?t=${Date.now()}" class="friendpfp" style="opacity: 1;">
                 <div class="cardtext2">
