@@ -1,5 +1,5 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, PutCommand, GetCommand, UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, PutCommand, GetCommand, UpdateCommand, DeleteCommand, BatchGetCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
 
 import { S3Client, PutObjectCommand, ListObjectsV2Command, DeleteObjectsCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -18,7 +18,7 @@ export const handler = async (event) => {
     try {
         // Parse the incoming JSON body
         const body = JSON.parse(event.body || "{}");
-        const { username, password, newString, stringToKill, action, action2, title, filetype, base64pic } = body;
+        const { username, password, newString, stringToKill, stringToLove, action, action2, title, filetype, base64pic, target, accept, hex, rankOn, globalRank } = body;
 
         if (!username || !action) {
             return buildResponse(400, { message: "Missing username or action." });
@@ -77,8 +77,39 @@ export const handler = async (event) => {
             return await handleAppraiseStrings({username});
         }
 
+        else if (action == "FAVORITESTRING"){
+            if (!stringToLove) {
+                return buildResponse(400, { message: "I have no target... the deal is off, love." });
+            }
+            return await handleFavoriteString({username, stringToLove});
+        }
+
         else if (action == "GETSTATS"){
             return await handleGetStats({username});
+        }
+
+        else if (action == "SETCARDCOLOR"){
+            return await handleSetCardColor({username, hex});
+        }
+
+        else if (action == "SENDFRIENDREQUEST"){
+            return await handleSendRequest({username, target});
+        }
+
+        else if (action == "ACCEPTDECLINEFRIENDREQUEST"){
+            return await handleAcceptDeclineFriendRequest({username, target, accept});
+        }
+
+        else if (action == "DELETEFRIEND"){
+            return await handleDeleteFriend({username, target});
+        }
+
+        else if (action == "POPULATEFRIENDSANDPENDING"){
+            return await populateFriendListAndPending({username});
+        }
+
+        else if (action == "LOADRANKINGS"){
+            return await handleLoadRankings({username, rankOn, globalRank});
         }
 
         else{
@@ -127,7 +158,8 @@ const handleSignup = async (body) => {
                 title : "String Squire",
                 achievements : defaultAch,
                 stringCapacity : 16,
-                pfpUrl : ""
+                pfpUrl : "",
+                favoriteString : "None..."
             }
         });
 
@@ -180,17 +212,11 @@ const handleLogin = async (body) => {
       const saveUser = new PutCommand({
         TableName: "StringStorage",
         Item: {
-            username: user.username,
+            ...user,
             timesLoggedOn : newTimes,
-            password: user.password,
-            numStrings: user.numStrings,
-            strings: user.strings,
-            totalDeleted: user.totalDeleted,
-            totalAdded : user.totalAdded,
-            title : user.title,
             achievements : newAchievements,
-            stringCapacity : user.stringCapacity,
-            pfpUrl : user.pfpUrl || ""
+            pfpUrl : user.pfpUrl || "",
+            favoriteString : user.favoriteString ?? "None..."
         }
     });
     await docClient.send(saveUser);
@@ -207,7 +233,9 @@ const handleLogin = async (body) => {
                 achievements : newAchievements,
                 title : user.title,
                 stringCapacity : user.stringCapacity,
-                pfpUrl : user.pfpUrl || ""
+                pfpUrl : user.pfpUrl || "",
+                favoriteString : user.favoriteString ?? "None...",
+                cardColor : user.cardColor ?? "#c4ffff"
            }
       });
 
@@ -258,16 +286,11 @@ const handleAddString = async (body) => {
         const saveUser = new PutCommand({
             TableName: "StringStorage",
             Item: {
-                username: user.username,
-                password: user.password,
+                ...user,
                 numStrings: newNumStrings,
                 strings: newStrings,
                 totalAdded: newTotalAdded,
-                timesLoggedOn : user.timesLoggedOn,
-                totalDeleted : user.totalDeleted,
-                title : user.title,
                 achievements : newAchievements,
-                stringCapacity : user.stringCapacity,
                 pfpUrl : user.pfpUrl || ""
             }
         });
@@ -319,16 +342,11 @@ const handleAddString = async (body) => {
         const saveUser = new PutCommand({
             TableName: "StringStorage",
             Item: {
-                username: user.username,
-                password: user.password,
+                ...user,
                 numStrings: newNumStrings,
                 strings: newStrings,
                 totalDeleted: newTotalDeleted,
-                timesLoggedOn : user.timesLoggedOn,
-                totalAdded : user.totalAdded,
-                title : user.title,
                 achievements : newAchievements,
-                stringCapacity : user.stringCapacity,
                 pfpUrl : user.pfpUrl || ""
             }
         });
@@ -349,6 +367,48 @@ const handleAddString = async (body) => {
     } catch (error) {
         console.error("Add String Error:", error);
         return buildResponse(500, { message: "String couldn't be KILLED..." });
+    }
+  };
+
+  const handleFavoriteString = async (body) => {
+    const { username, stringToLove } = body;
+  
+    try {
+        const checkUser = new GetCommand({
+            TableName: "StringStorage",
+            Key: { username : username }
+        });
+  
+        const result = await docClient.send(checkUser);
+        const user = result.Item;
+
+        if (!user) {
+            return buildResponse(404, { message: "User not found!!!1 *sob*" });
+        }
+
+        //do work...
+        const update = new UpdateCommand({
+            TableName: "StringStorage",
+            Key: { username: username },
+            UpdateExpression: "SET favoriteString = :word, dateFaveStringChanged = :time",
+            ExpressionAttributeValues: {":word": stringToLove, ":time": new Date().toLocaleDateString('en-US')},
+            ReturnValues: "ALL_NEW" // returns the full user for funsies
+        });
+
+        await docClient.send(update);
+
+        //all done!
+        return buildResponse(200, { 
+            message: "New string successfully favorite setteing as!",
+            user: {
+                username: user.username,
+                faveString: stringToLove
+            }
+        });
+  
+    } catch (error) {
+        console.error("Fave String Error:", error);
+        return buildResponse(500, { message: "String couldn't be FAVORITIED..." });
     }
   };
 
@@ -379,16 +439,11 @@ const handleAddString = async (body) => {
         const saveUser = new PutCommand({
             TableName: "StringStorage",
             Item: {
-                username: user.username,
-                password: user.password,
+                ...user,
                 numStrings: newNumStrings,
                 strings: newStrings,
                 totalDeleted: newTotalDeleted,
-                timesLoggedOn : user.timesLoggedOn,
-                totalAdded : user.totalAdded,
-                title : user.title,
                 achievements : newAchievements,
-                stringCapacity : user.stringCapacity,
                 pfpUrl : user.pfpUrl || ""
             }
         });
@@ -452,16 +507,8 @@ const handleAddString = async (body) => {
         const saveUser = new PutCommand({
             TableName: "StringStorage",
             Item: {
-                username: user.username,
-                password: user.password,
-                numStrings: user.numStrings,
+                ...user,
                 strings: newStrings,
-                totalDeleted: user.totalDeleted,
-                timesLoggedOn : user.timesLoggedOn,
-                totalAdded : user.totalAdded,
-                title : user.title,
-                achievements : user.achievements,
-                stringCapacity : user.stringCapacity,
                 pfpUrl : user.pfpUrl || ""
             }
         });
@@ -503,16 +550,8 @@ const handleAddString = async (body) => {
         const saveUser = new PutCommand({
             TableName: "StringStorage",
             Item: {
-                username: user.username,
-                password: user.password,
-                numStrings: user.numStrings,
-                strings: user.strings,
-                totalDeleted: user.totalDeleted,
-                timesLoggedOn : user.timesLoggedOn,
-                totalAdded : user.totalAdded,
+                ...user,
                 title : newTitle,
-                achievements : user.achievements,
-                stringCapacity : user.stringCapacity,
                 pfpUrl : user.pfpUrl || ""
             }
         });
@@ -544,6 +583,29 @@ const handleAddString = async (body) => {
         });
     
         await docClient.send(deleteUser);
+
+        //delete the pfp too! same code is in the following func
+        const listCommand = new ListObjectsV2Command({
+            Bucket: "stringstoragepfps",
+            Prefix: `pfps/${username}-pfp`
+        });
+        const listedObjects = await s3.send(listCommand);
+
+        if (listedObjects.Contents && listedObjects.Contents.length > 0) {
+    
+            const filesToKill = listedObjects.Contents.map(function(item) {
+                return { Key: item.Key };
+            });
+        
+            const deleteCommand = new DeleteObjectsCommand({
+                Bucket: "stringstoragepfps",
+                Delete: { Objects: filesToKill }
+            });
+            
+            await s3.send(deleteCommand);
+            console.log("Old pfps found deleted too");
+        }
+
         return buildResponse(200, { message: "User successfully deleted." });
 
 
@@ -651,6 +713,7 @@ const handleAddString = async (body) => {
         const newAchievements = appraiseStrings(user.achievements, user.strings);
         var newCapacity = user.stringCapacity;
         var message = "Hm... your strings are nice, but nothing special. Try appraising some other time!";
+        var rand = Math.floor(Math.random() * (3 - 1 + 1)) + 1;
 
         if (newAchievements.length > user.achievements.length) {
             message = "Oho! You've got a special combination of strings with you at the moment! Here's an achievement for the occasion!";
@@ -685,6 +748,15 @@ const handleAddString = async (body) => {
                 message += "<br> Wait a minute, that's ALL of them! Congratulations! You're truly a Superb String Savant!";
                 message += "<br> In fact, why don't I give you that as a title? Go on, don't be shy! Thank you for using this app so much!";
                 newAchievements.push({title : "Superb String Savant!", desc : "Get all 20 achievements! (" + new Date().toLocaleDateString('en-US') + ")"});
+            }
+        }
+        
+        else {
+            if (rand == 1 && (message.charAt(0) === "H")) {
+                message = "Those strings aren't turning heads... but keeping adding strings! Good things happen to those who do...";
+            }
+            else if (rand == 2 && (message.charAt(0) === "H")) {
+                message = "I didn't find anything special... Word on the street is that some strings can grant you snazzy titles!";
             }
         }
 
@@ -744,6 +816,445 @@ const handleAddString = async (body) => {
                 totalDeleted : user.totalDeleted,
                 stringCapacity : user.stringCapacity,
                 achievements : user.achievements
+            }
+        });
+
+    } catch (error) {
+        console.error("oops! my system crashd! i lost my DATA", error);
+        return buildResponse(500, { message: "i haeve no data" });
+    }
+  };
+
+  const handleSetCardColor = async (body) => {
+    const { username, hex } = body;
+
+    try {
+        const checkUser = new GetCommand({
+            TableName: "StringStorage",
+            Key: { username : username }
+        });
+
+        const result = await docClient.send(checkUser);
+        const user = result.Item;
+
+        if (!user) {
+            return buildResponse(404, { message: "User no live" });
+        }
+        
+        //escape early if card colour the same
+        if (user.cardColor && user.cardColor == hex){
+            return buildResponse(403, { message: "you aheve colour" });
+        }
+
+        const update = new UpdateCommand({
+            TableName: "StringStorage",
+            Key: { username: username },
+            UpdateExpression: "SET cardColor = :color",
+            ExpressionAttributeValues: {
+              ":color": hex
+            }
+        });
+
+        await docClient.send(update);
+
+        //all done!
+        return buildResponse(200, {
+            message: "here ye data",
+            user: {
+                username: user.username,
+            }
+        });
+
+    } catch (error) {
+        console.error("oops! my system crashd! i lost my DATA", error);
+        return buildResponse(500, { message: "i haeve no data" });
+    }
+  };
+
+  const handleSendRequest = async (body) => { 
+    const { username, target } = body;
+
+    try {
+        if (username === target) {
+            return buildResponse(400, { message: "Cannot friend yourself!!" });
+        }
+
+        //first check user exists as always
+        const checkUser = new GetCommand({
+            TableName: "StringStorage",
+            Key: { username : username }
+        });
+
+        const result = await docClient.send(checkUser);
+        const user = result.Item;
+
+        if (!user) {
+            return buildResponse(404, { message: "User no live" });
+        }
+
+        //then ensure target user exist
+        const checkUser2 = new GetCommand({
+            TableName: "StringStorage",
+            Key: { username : target }
+        });
+
+        const result2 = await docClient.send(checkUser2);
+        const user2 = result2.Item;
+
+        if (!user2) {
+            return buildResponse(404, { message: "User no live" });
+        }
+
+        //and dont fufil the req if both are already frens...
+        if (user.friendList && user.friendList.has(target)) {
+            return buildResponse(403, { message: "You're already friends!" });
+        }
+
+        //but wait! dont send a dupe req!
+        if (user2.pendingRequests && user2.pendingRequests.has(username)) {
+            return buildResponse(401, { message: "Request already sent !!1!" });
+        }
+
+        //oh and user cant send a req to someone already in their pending
+        if (user.pendingRequests && user.pendingRequests.has(target)) {
+            return buildResponse(402, { message: "Request already sent !!1!" });
+        }
+
+        //update target's list of pending requests
+        const update = new UpdateCommand({
+            TableName: "StringStorage",
+            Key: { username: target },
+            UpdateExpression: "ADD pendingRequests :senderSet",
+            ExpressionAttributeValues: {
+              ":senderSet": new Set([username]),
+            }
+        });
+
+        await docClient.send(update);
+
+        //all done!
+        return buildResponse(200, { 
+            message: "equest worked !",
+            user: {
+                username: user.username,
+            }
+        });
+
+    } catch (error) {
+        console.error("oops! my system crashd! i lost my DATA", error);
+        return buildResponse(500, { message: "i haeve no data" });
+    }
+  };
+
+  const handleAcceptDeclineFriendRequest = async (body) => { 
+    const { username, target, accept } = body;
+
+    try {
+        //first check user exists
+        const checkUser = new GetCommand({
+            TableName: "StringStorage",
+            Key: { username : username }
+        });
+
+        const result = await docClient.send(checkUser);
+        const user = result.Item;
+
+        if (!user) {
+            return buildResponse(404, { message: "User no live" });
+        }
+
+        //then ensure target user exist
+        const checkUser2 = new GetCommand({
+            TableName: "StringStorage",
+            Key: { username : target }
+        });
+
+        const result2 = await docClient.send(checkUser2);
+        const user2 = result2.Item;
+
+        if (!user2) {
+            return buildResponse(404, { message: "User no live." });
+        }
+
+        //add the friend to both yay yahoo!!
+        if (accept){
+            const update1 = new UpdateCommand({
+                TableName: "StringStorage",
+                Key: { username: target },
+                UpdateExpression: "ADD friendList :friendSet",
+                ExpressionAttributeValues: {":friendSet": new Set([username])}
+            });
+            await docClient.send(update1);
+
+            const update2 = new UpdateCommand({
+                TableName: "StringStorage",
+                Key: { username: username },
+                UpdateExpression: "ADD friendList :friendSet",
+                ExpressionAttributeValues: {":friendSet": new Set([target])}
+            });
+            await docClient.send(update2);
+        }
+
+        //now remove the request no matter what
+        await docClient.send(new UpdateCommand({
+            TableName: "StringStorage",
+            Key: { username: username },
+            UpdateExpression: "DELETE pendingRequests :removeSet",
+            ExpressionAttributeValues: {":removeSet": new Set([target])}
+        }));
+
+        //all done!
+        return buildResponse(200, { 
+            message: "you hve friend! or  no... :( !",
+            user: {
+                username: user.username,
+            }
+        });
+
+    } catch (error) {
+        console.error("oops! my system crashd! i lost my DATA", error);
+        return buildResponse(500, { message: "i haeve no data" });
+    }
+  };
+
+  const handleDeleteFriend = async (body) => { 
+    const { username, target } = body;
+
+    try {
+        //first check user exists
+        const checkUser = new GetCommand({
+            TableName: "StringStorage",
+            Key: { username : username }
+        });
+
+        const result = await docClient.send(checkUser);
+        const user = result.Item;
+
+        if (!user) {
+            return buildResponse(404, { message: "User no live" });
+        }
+
+        //then ensure target user exist
+        const checkUser2 = new GetCommand({
+            TableName: "StringStorage",
+            Key: { username : target }
+        });
+
+        const result2 = await docClient.send(checkUser2);
+        const user2 = result2.Item;
+
+        if (!user2) {
+            return buildResponse(404, { message: "User no live." });
+        }
+
+        //additional etror for deleting someone in pending
+        if (user.pendingRequests && user.pendingRequests.has(target)) {
+            return buildResponse(403, { message: "Request already sent !!1!" });
+        }
+
+        //tried to delete a target user has an outgoing rquest to
+        if (user2.pendingRequests && user2.pendingRequests.has(username)) {
+            return buildResponse(405, { message: "you!" });
+        }
+
+        //cant delete what you dont have.
+        if (user.friendList && !user.friendList.has(target)) {
+            return buildResponse(402, { message: "You're NOT     friends!" });
+        }
+
+        //leave if list friend is emprty
+        if (!user.friendList || user.friendList.length == 0){
+            return buildResponse(401, { message: "you dont have no friend" });
+        }
+
+        //now kill friend....
+        await docClient.send(new UpdateCommand({
+            TableName: "StringStorage",
+            Key: { username: username },
+            UpdateExpression: "DELETE friendList :removeSet",
+            ExpressionAttributeValues: {":removeSet": new Set([target])}
+        }));
+
+        //make sure the killing is mutual...
+        await docClient.send(new UpdateCommand({
+            TableName: "StringStorage",
+            Key: { username: target },
+            UpdateExpression: "DELETE friendList :removeSet",
+            ExpressionAttributeValues: {":removeSet": new Set([username])}
+        }));
+
+        //all done!
+        return buildResponse(200, { 
+            message: "you have less freind .. :( !",
+            user: {
+                username: user.username,
+            }
+        });
+
+    } catch (error) {
+        console.error("oops! my system crashd! i lost my DATA", error);
+        return buildResponse(500, { message: "i haeve no data" });
+    }
+  };
+
+  const populateFriendListAndPending = async (body) => { 
+    const { username } = body;
+
+    try {
+        //first check user exists as always
+        const checkUser = new GetCommand({
+            TableName: "StringStorage",
+            Key: { username : username }
+        });
+
+        const result = await docClient.send(checkUser);
+        const user = result.Item;
+
+        if (!user) {
+            return buildResponse(404, { message: "User no live" });
+        }
+
+        //first extract the list of pedbudbg peoples
+        const pendingUsernames = Array.from(user.pendingRequests ?? []);
+        const pendingRequests = [];
+        const staleRequests = [];
+
+        for (const reqUsername of pendingUsernames) {
+            // grab current user data
+            const resp = await docClient.send(
+              new GetCommand({
+                TableName: "StringStorage",
+                Key: { username: reqUsername },
+                ProjectionExpression: "username, pfpUrl, title, cardColor", 
+              })
+            );
+            
+            //if user isnt real then ignore it
+            if (!resp.Item) {
+                staleRequests.push(reqUsername);
+              continue;
+            }
+            pendingRequests.push(resp.Item);
+        }
+
+        //remove any obslete usernames if found
+        if (staleRequests.length > 0) {
+            await docClient.send(new UpdateCommand({
+              TableName: "StringStorage",
+              Key: { username: username },
+              UpdateExpression: "DELETE pendingRequests :stale",
+              ExpressionAttributeValues: {":stale": new Set(staleRequests)},
+            }));
+        }
+
+        //now do it AAAALLLL OVER AGAIN for the friends... ugh.
+        const friendUsernames = Array.from(user.friendList ?? []);
+        const friendList = [];
+        const staleFriends = [];
+
+        for (const friendName of friendUsernames) {
+            // grab current user data
+            const resp = await docClient.send(
+              new GetCommand({
+                TableName: "StringStorage",
+                Key: { username: friendName },
+                ProjectionExpression: "username, pfpUrl, title, favoriteString, totalAdded, timesLoggedOn, achievements, cardColor"
+              })
+            );
+            
+            //if user isnt real then ignore it
+            if (!resp.Item) {
+                staleFriends.push(friendName);
+              continue;
+            }
+            friendList.push(resp.Item);
+        }
+
+        //remove any obslete usernames if found
+        if (staleFriends.length > 0) {
+            await docClient.send(new UpdateCommand({
+              TableName: "StringStorage",
+              Key: { username: username },
+              UpdateExpression: "DELETE friendList :stale",
+              ExpressionAttributeValues: {":stale": new Set(staleFriends)},
+            }));
+        }
+
+        //all done!
+        return buildResponse(200, { 
+            message: "equest worked !",
+            user: {
+                username: user.username,
+                pendingRequests : pendingRequests,
+                friendList : friendList
+            }
+        });
+
+    } catch (error) {
+        console.error("oops! my system crashd! i lost my DATA", error);
+        return buildResponse(500, { message: "nobody, likes to be, hated by the po" });
+    }
+  };
+
+  const handleLoadRankings = async (body) => { //unused currently
+    const { username, rankOn, globalRank } = body;
+
+    try {
+        let participants = [];
+
+        if (globalRank){ //scan the ENTIRE database... probably doesnt scale well
+            const scanRes = await docClient.send(new ScanCommand({
+                TableName: "StringStorage",
+                ProjectionExpression: "username, title, favoriteString, totalAdded, timesLoggedOn, pfpUrl, cardColor"
+            }));
+            participants = scanRes.Items || [];
+        }
+
+        else { //just do the stuff with friend
+            const checkUser = new GetCommand({
+                TableName: "StringStorage",
+                Key: { username: username }
+            });
+
+            const result = await docClient.send(checkUser);
+            const user = result.Item;
+
+            if (!user) {
+                return buildResponse(404, { message: "personaje no existante" });
+            }
+
+            //FIRST put all applicable names in here
+            const friendsSet = user.friendList || new Set();
+            const everyone = Array.from(new Set([username, ...friendsSet]));
+
+            // THEN use batch to... get a batch
+            const keys = everyone.map(name => ({ username: name }));
+            const batchRes = await docClient.send(new BatchGetCommand({
+                RequestItems: {
+                    "StringStorage": {
+                        Keys: keys,
+                        ProjectionExpression: "username, title, favoriteString, totalAdded, timesLoggedOn, pfpUrl, cardColor"
+                    }
+                }
+            }));
+
+            participants = batchRes.Responses?.StringStorage || [];
+        }
+
+        // FINAL now sort!
+        if (rankOn == 0){ //sort by total strings added
+            participants.sort((a, b) => (b.totalAdded || 0) - (a.totalAdded || 0));
+        }
+        else if (rankOn == 1){ //rank by times logged on
+            participants.sort((a, b) => (b.timesLoggedOn || 0) - (a.timesLoggedOn || 0));
+        }
+
+        //all done!
+        return buildResponse(200, {
+            message: "here ye data",
+            user: {
+                username: username,
+                ranking : participants
             }
         });
 
@@ -851,4 +1362,3 @@ function buildResponse(statusCode, body) {
       body: JSON.stringify(body)
   };
 }
-//dummy
