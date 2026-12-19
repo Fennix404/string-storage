@@ -338,7 +338,7 @@ function toggleCardColor() {
             statusMsg.innerHTML = "This is Ashed Gray. The darkest option we offer. Hope it's enough!";
             break;
         case 9:
-            statusMsg.innerHTML = "This is Ghosty White™. The official color for my sheets!";
+            statusMsg.innerHTML = "This is Ghosty White&trade;. The official color for my sheets!";
             break;
         case 10:
             statusMsg.innerHTML = "This is Tubular Turquiose. The CEO's favorite!";
