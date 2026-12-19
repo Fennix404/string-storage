@@ -37,6 +37,7 @@ async function trySignup() {
             localStorage.setItem("faveString", "None...");
             
             localStorage.setItem("userPFP", "");
+            localStorage.setItem("cardColor", "#c4ffff");
             
             setTimeout(() => {
                 form.reset();
