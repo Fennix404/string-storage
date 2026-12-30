@@ -19,7 +19,7 @@ async function initalizeCard() {
     const yourcard = document.getElementById("usercard");
 
     if (!currentUser || numStrings === null) {
-        window.location.href = "index.html";
+        window.location.href = "/";
         return;
     }
 
@@ -420,7 +420,7 @@ async function toggleHideLists() {
 
 async function logout() {
     localStorage.clear();
-    window.location.href = "index.html";
+    window.location.href = "/";
 }
 
 //prevents desync bugs with multiple sessions in multiple tabs

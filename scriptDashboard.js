@@ -14,7 +14,7 @@ function initializeDashboard() {
     const userpfp = localStorage.getItem("userPFP");
 
     if (!currentUser || numStrings === null) {
-        window.location.href = "index.html";
+        window.location.href = "/";
         return;
     }
 
@@ -144,6 +144,10 @@ async function deleteString(index) {
         const data = await response.json();
 
         if (response.status === 200) {
+            if (data.user.numStrings === 0){
+                toggleDeleteMode();
+            }
+
             clense(data.user.username, data.user.numStrings, data.user.strings);
 
             localStorage.setItem("userStrings", JSON.stringify(data.user.strings));
@@ -221,6 +225,12 @@ async function deleteAllStringsForReal() {
         const data = await response.json();
 
         if (response.status === 200) {
+            if (deleting){
+                toggleDeleteMode();
+            }
+            if (settingFav){
+                toggleFaveMode();
+            }
             clense(data.user.username, data.user.numStrings, data.user.strings);
 
             localStorage.setItem("userStrings", JSON.stringify(data.user.strings));
@@ -447,7 +457,7 @@ function toggleDeletingAllChanges() {
     const theButton = document.getElementById("deleteAll");
 
     if (!currentUser) {
-        return
+        return;
     }
 
     if (!deletingALL){
@@ -496,7 +506,7 @@ function buildTheList() {
 
 async function logout() {
     localStorage.clear();
-    window.location.href = "index.html";
+    window.location.href = "/";
 }
 
 //prevents desync bugs with multiple sessions in multiple tabs

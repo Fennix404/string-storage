@@ -25,7 +25,7 @@ function initializeProfile() {
     }
 
     if (!username) {
-        window.location.href = "index.html";
+        window.location.href = "/";
         return;
     }
 
@@ -97,9 +97,18 @@ async function setTitle(title) {
 
 async function deleteUserCountdown() {
     const status = document.getElementById("ghostystab");
+    const username = localStorage.getItem("currentUser");
+
+    if (!username && deletingUser){
+        return;
+    }
 
     toggleDeletingUserChanges();
     if (!deletingUser){
+        if (!username){
+            status.innerHTML = "Hello? Hm... there's no one home..."
+            return;
+        }
         status.innerHTML = "Phew... glad you changed your mind... that was quite the scare. Even for me!";
         return;
     }
@@ -153,7 +162,7 @@ async function deleteUser() {
 
                     <p> Your data has been eradicated from our database. Use the button below to return to the home page </p>
                     <div id="button-wrapperA">
-                        <button type="button" onclick="window.location.href='index.html'"> Home </button>
+                        <button type="button" onclick="window.location.href='/'"> Home </button>
                     </div>
                     <br>
                 </div>`;
@@ -318,13 +327,13 @@ async function appraiseStrings() {
 }
 
 function toggleSetMode() {
-
     const currentUser = localStorage.getItem("currentUser");
     const theButton = document.getElementById("settitle");
-
+    const status = document.getElementById("ghostystab");
     const achiList = document.getElementById("achlist");
 
     if (!currentUser) {
+        status.innerHTML = "There's no one here...!"
         return
     }
 
@@ -392,7 +401,7 @@ function buildTheList() {
 
 async function logout() {
     localStorage.clear();
-    window.location.href = "index.html";
+    window.location.href = "/";
 }
 
 function clearTimers() {

@@ -8,7 +8,7 @@ function initializePage(type) {
     const numStrings = localStorage.getItem("numStrings");
 
     if (!currentUser || numStrings === null) {
-        window.location.href = "index.html";
+        window.location.href = "/";
         return;
     }
 
@@ -80,7 +80,7 @@ async function loadRankings(type, globalRank, pageText) {
             populateFrontend(data.user.ranking, type, pageText);
         }
         else {
-            pageText.innerHTML = "Eror rankings no worked"
+            pageText.innerHTML = "<p>Eror rankings no worked</p>"
         }
 
     } catch (error) {
@@ -161,7 +161,7 @@ function populateFrontend(stuff, type, pageText) {
 
 async function logout() {
     localStorage.clear();
-    window.location.href = "index.html";
+    window.location.href = "/";
 }
 
 //prevents desync bugs with multiple sessions in multiple tabs
